@@ -208,7 +208,7 @@ if(checkoutReturn==='returned'||checkoutReturn==='cancelled'){
   :'Checkout was cancelled. The reserved pieces will become available again when the session expires.';
 }
 function render(){
- const shown=products.filter(p=>p.section===section&&p.category===category);
+ const shown=products.filter(p=>p.section===section&&(section==='store'||p.category===category));
  items.replaceChildren();
  if(!shown.length){
   const empty=document.createElement('p');empty.className='empty';
