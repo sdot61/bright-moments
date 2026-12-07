@@ -221,3 +221,17 @@ button:disabled{opacity:.58}
 #editor .store-price-panel button.saved{background:#c6ddf2;color:#263d60;border:1px solid #8eabc8}
 #editor .store-price-panel button.saved:hover{background:#b5d0eb}
 #cancelDeleteTab{background:#596579;color:#fff}
+
+
+/* Enforce a darker, consistent button palette throughout the owner editor. */
+#editor button:not(.saved){
+ background:#35477f!important;
+ color:#fff!important;
+ border-color:#35477f!important;
+}
+#editor button:not(.saved):hover:not(:disabled){filter:brightness(.84)}
+#editor button.saved{
+ background:#c6ddf2!important;
+ color:#263d60!important;
+ border:1px solid #8eabc8!important;
+}
