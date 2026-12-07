@@ -286,10 +286,8 @@ if(p.section==='store'){
  price.step='0.01';price.inputMode='decimal';price.placeholder='Enter price';
  price.value=Number.isSafeInteger(p.price_cents)?(p.price_cents/100).toFixed(2):'';
  priceLabel.append(price);
- const saleLabel=document.createElement('label');saleLabel.className='store-available-label';
- const available=document.createElement('input');available.type='checkbox';available.checked=p.available===true;
- saleLabel.append(available,document.createTextNode('Available to purchase'));
  const save=document.createElement('button');save.type='button';save.textContent='Save price';
+ price.addEventListener('input',()=>{save.textContent='Save price';save.classList.remove('saved');});
  save.addEventListener('click',async()=>{
   if(!currentAdminId||!idleCheck())return;
   const input=price.value.trim();
@@ -300,19 +298,16 @@ if(p.section==='store'){
    say('status','Enter a valid dollar amount of at least $0.50, or leave it blank.');
    return;
   }
-  if(available.checked&&cents===null){
-   say('status','Set a price before making this item available.');
-   return;
-  }
   save.disabled=true;
   try{
-   const changes={price_cents:cents,available:cents!==null&&available.checked};
+   const changes={price_cents:cents,available:cents!==null};
    const {data,error}=await client.from('gallery_images').update(changes)
     .eq('id',p.id).select('id,price_cents,available').single();
    if(error)throw error;
    if(data.price_cents!==changes.price_cents||data.available!==changes.available)
     throw Error('The saved price could not be confirmed.');
    p.price_cents=data.price_cents;p.available=data.available;
+   save.disabled=false;save.textContent='Saved';save.classList.add('saved');
    signalGalleryChange();
    say('status',p.title+' price and availability saved.');
    await loadPhotos(true);
@@ -321,7 +316,7 @@ if(p.section==='store'){
    save.disabled=false;
   }
  });
- panel.append(priceLabel,saleLabel,save);article.append(panel);
+ panel.append(priceLabel,save);article.append(panel);
 }
 container.append(article);
 }
