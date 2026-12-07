@@ -310,7 +310,6 @@ if(p.section==='store'){
    save.disabled=false;save.textContent='Saved';save.classList.add('saved');
    signalGalleryChange();
    say('status',p.title+' price and availability saved.');
-   await loadPhotos(true);
   }catch(error){
    say('status','Could not save store price: '+error.message);
    save.disabled=false;
