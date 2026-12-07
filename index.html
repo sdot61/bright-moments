@@ -33,7 +33,7 @@ button,.tabs button,.hero .primary button,.buy{font-family:var(--comic);color:#f
 .item-price{margin:8px 0 0;font-size:17px;color:var(--navy)}
 .item .buy{background:var(--navy);color:#fff}
 .item .buy:not(:disabled):hover{background:#293c7c}
-button{-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:0 0 1px #000}
+button{-webkit-text-stroke:1.35px #000!important;paint-order:stroke fill;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 0 1px #000!important}
 </style></head><body><header><a id="brandNavigation" class="brand-link" href="./" aria-label="Bright Moments Mosaics home"><h1 class="logo">Bright Moments Mosaics</h1><p class="subtitle">Mosaic art &amp; objects</p></a></header><div class="hero"><div class="brand-banner"><img src="https://raw.githubusercontent.com/sdot61/bright-moments/main/IMG_20240513_111051154_HDR.jpg" alt="Bright Moments mosaic banner" onerror="this.onerror=null;this.src='IMG_20240513_111051154_HDR.jpg'"></div><div class="desktop-nav"><nav class="tabs primary" aria-label="Store or gallery"><button type="button" data-section="store" aria-selected="false">Store</button><button type="button" data-section="gallery" aria-selected="true">Gallery</button></nav></div></div><main><div id="cartToolbar" class="cart-toolbar" hidden><button id="openCart" type="button" aria-controls="cartPanel" aria-expanded="false">Cart (0)</button></div><aside id="cartPanel" class="cart-panel" aria-label="Shopping cart" hidden><h2>Your cart</h2><div id="cartLines" class="cart-panel-list"></div><p id="cartTotal" class="cart-total"></p><button id="cartCheckout" type="button" disabled>Checkout with Stripe</button><p id="cartMessage" role="status" aria-live="polite"></p><p class="cart-note">Payments are processed securely by Stripe. Prices and availability are checked again at checkout. US shipping addresses are collected; shipping charges and sales tax are not currently added.</p></aside><p id="shopReturnMessage" class="shop-message" role="status" hidden></p><div class="subnav"><nav class="tabs secondary" aria-label="Categories"><button type="button" data-category="art" aria-selected="true">Art</button><button type="button" data-category="coasters" aria-selected="false">Coasters</button><button type="button" data-category="mirrors" aria-selected="false">Mirrors</button><button type="button" data-category="jewelry" aria-selected="false">Jewelry</button></nav></div><section id="items" class="items" aria-label="Mosaics"></section></main><footer>Bright Moments · Handmade mosaics</footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script src="supabase-config.js"></script><script src="brand-navigation.js?v=20261027-home-edit-shortcut-1"></script><script>let products=[];
 const repoTree="https://api.github.com/repos/sdot61/bright-moments/git/trees/main?recursive=1";
 let categoryNames=["art","coasters","mirrors","jewelry"];
@@ -208,7 +208,7 @@ if(checkoutReturn==='returned'||checkoutReturn==='cancelled'){
   :'Checkout was cancelled. The reserved pieces will become available again when the session expires.';
 }
 function render(){
- const shown=products.filter(p=>p.section===section&&p.category===category&&(section!=='store'||p.available===true));
+ const shown=products.filter(p=>p.section===section&&p.category===category);
  items.replaceChildren();
  if(!shown.length){
   const empty=document.createElement('p');empty.className='empty';
@@ -232,11 +232,13 @@ function render(){
     price.textContent=dollars(p.priceCents);
     article.append(price);
    }
-   const buy=document.createElement('button');buy.type='button';buy.className='buy';
-   buy.disabled=!canPurchase(p)||cartIds.has(p.id);
-   buy.textContent='Buy';
-   buy.addEventListener('click',()=>addToCart(p));
-   article.append(buy);
+   if(canPurchase(p)){
+    const buy=document.createElement('button');buy.type='button';buy.className='buy';
+    buy.disabled=cartIds.has(p.id);
+    buy.textContent='Buy';
+    buy.addEventListener('click',()=>addToCart(p));
+    article.append(buy);
+   }
   }
   items.append(article);
  }
