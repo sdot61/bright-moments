@@ -217,3 +217,7 @@ body.moving-images #editor .secondary[data-move-palette="gallery"] button[data-c
 #editor .mini-section-nav button[data-move-section="gallery"]{background:#8b681d}
 body.moving-images #editor .mini-section-nav button[data-move-section="store"]{background:#35679a}
 body.moving-images #editor .mini-section-nav button[data-move-section="gallery"]{background:#99566d}
+
+
+/* Give tab and button labels a crisp black outline for contrast. */
+button{ text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,-1px 0 0 #000,1px 0 0 #000,0 -1px 0 #000,0 1px 0 #000 }
