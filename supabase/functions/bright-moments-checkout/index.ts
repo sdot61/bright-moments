@@ -91,6 +91,7 @@ Deno.serve(async (req: Request) => {
     form.set("cancel_url", HOME + "?section=store&checkout=cancelled");
     form.set("expires_at", String(expiresAt));
     form.set("customer_creation", "always");
+    form.set("automatic_tax[enabled]", "true");
     form.set("shipping_address_collection[allowed_countries][0]", "US");
     form.set("metadata[bright_moments_reservation_id]", reservationId);
     form.set("metadata[bright_moments_image_ids]", ids.join(","));
