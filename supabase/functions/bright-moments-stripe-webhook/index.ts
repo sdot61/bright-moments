@@ -68,6 +68,90 @@ async function callRpc(base: string, headers: Record<string, string>, name: stri
   }
 }
 
+function escapeHtml(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[character] || character));
+}
+
+async function sendOrderConfirmation(base: string, headers: Record<string, string>, session: any) {
+  const apiKey = Deno.env.get("RESEND_API_KEY") || "";
+  const from = Deno.env.get("ORDER_EMAIL_FROM") || "";
+  if (!apiKey.startsWith("re_") || !from) {
+    throw new Error("Order email is not configured. Add RESEND_API_KEY and ORDER_EMAIL_FROM to Supabase Edge Function secrets.");
+  }
+
+  const orderResponse = await fetch(
+    base + "/rest/v1/store_orders?stripe_session_id=eq." + encodeURIComponent(session.id) +
+    "&select=customer_email,customer_name,amount_total,currency,items,shipping_details",
+    { headers }
+  );
+  if (!orderResponse.ok) throw new Error("Could not retrieve the paid order for its confirmation email.");
+  const orders = await orderResponse.json();
+  const order = Array.isArray(orders) ? orders[0] : null;
+  if (!order) throw new Error("The paid order was not found for its confirmation email.");
+  if (!order.customer_email) throw new Error("The paid order has no customer email address.");
+
+  const items = Array.isArray(order.items) ? order.items : [];
+  const money = (cents: number) => new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: String(order.currency || "usd").toUpperCase()
+  }).format(cents / 100);
+  const itemRows = items.map((item: any) =>
+    "<tr><td style=\"padding:10px 0;border-bottom:1px solid #eee\">" +
+    escapeHtml(item.title) +
+    "</td><td style=\"padding:10px 0;border-bottom:1px solid #eee;text-align:right\">" +
+    money(Number(item.price_cents) || 0) + "</td></tr>"
+  ).join("");
+  const shipping = order.shipping_details?.address;
+  const shippingText = shipping
+    ? [shipping.line1, shipping.line2, [shipping.city, shipping.state, shipping.postal_code].filter(Boolean).join(", "), shipping.country].filter(Boolean).join("\n")
+    : "";
+  const shippingHtml = shippingText
+    ? "<h3>Shipping address</h3><p>" + escapeHtml(shippingText).replace(/\n/g, "<br>") + "</p>"
+    : "";
+  const customerName = escapeHtml(order.customer_name || "");
+  const total = money(Number(order.amount_total) || 0);
+  const html = "<div style=\"font-family:Arial,sans-serif;color:#222;max-width:600px;margin:auto\">" +
+    "<h2>Thank you for your purchase from Bright Moments.</h2>" +
+    "<p>" + (customerName ? "Hello " + customerName + "," : "Hello,") + " your payment was successful. Here is your order confirmation.</p>" +
+    "<p><strong>Order reference:</strong> " + escapeHtml(session.id) + "</p>" +
+    "<table style=\"width:100%;border-collapse:collapse\"><thead><tr><th style=\"text-align:left\">Item</th><th style=\"text-align:right\">Price</th></tr></thead><tbody>" +
+    itemRows + "</tbody></table>" +
+    "<p style=\"text-align:right;font-size:18px\"><strong>Total paid: " + total + "</strong></p>" +
+    shippingHtml +
+    "<p>Thank you for supporting Bright Moments.</p></div>";
+  const textItems = items.map((item: any) => String(item.title || "Item") + " — " + money(Number(item.price_cents) || 0)).join("\n");
+  const textBody = "Thank you for your purchase from Bright Moments.\n\n" +
+    "Your payment was successful.\nOrder reference: " + session.id + "\n\n" +
+    textItems + "\n\nTotal paid: " + total +
+    (shippingText ? "\n\nShipping address:\n" + shippingText : "") +
+    "\n\nThank you for supporting Bright Moments.";
+  const emailResponse = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "Idempotency-Key": "bright-moments-order-" + session.id
+    },
+    body: JSON.stringify({
+      from,
+      to: [order.customer_email],
+      subject: "Your Bright Moments order confirmation",
+      html,
+      text: textBody
+    })
+  });
+  if (!emailResponse.ok) {
+    const detail = await emailResponse.text();
+    throw new Error("Order confirmation email failed: " + detail.slice(0, 300));
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
 
@@ -126,6 +210,7 @@ Deno.serve(async (req: Request) => {
         p_currency: session.currency || "usd",
         p_shipping_details: session.shipping_details || null
       });
+      await sendOrderConfirmation(base, admin, session);
     } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
       await callRpc(base, admin, "release_bright_moments_reservation", {
         p_reservation_id: reservationId
