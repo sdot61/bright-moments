@@ -204,3 +204,20 @@ body.moving-images #editor .secondary[data-move-palette="gallery"] button[data-c
 #optimizeExisting{font-family:inherit;background:#3d4f90;color:white;border:0;border-radius:4px;padding:9px 13px;font-size:13px;cursor:pointer}
 #optimizeExisting[hidden]{display:none!important}
 #optimizeExisting:disabled{opacity:.5;cursor:wait}
+
+
+/* Darker, higher-contrast owner controls. */
+button{background:#3d4f90;color:#fff}
+button:hover:not(:disabled){filter:brightness(.88)}
+button:disabled{opacity:.58}
+.hero .primary [data-section="store"]{background:rgba(155,75,91,.97)}
+.hero .primary [data-section="gallery"]{background:rgba(151,113,27,.97)}
+.secondary [data-category="art"]{background:#a94e28}
+.secondary [data-category="coasters"]{background:#70528e}
+.secondary [data-category="mirrors"]{background:#a64e5a}
+.secondary [data-category="jewelry"]{background:#96700b}
+#editor .mini-section-nav button{background:#99566d}
+#editor .mini-section-nav button[data-move-section="gallery"]{background:#8b681d}
+#editor .store-price-panel button.saved{background:#c6ddf2;color:#263d60;border:1px solid #8eabc8}
+#editor .store-price-panel button.saved:hover{background:#b5d0eb}
+#cancelDeleteTab{background:#596579;color:#fff}
