@@ -100,6 +100,8 @@ Deno.serve(async (req: Request) => {
       const item = byId.get(id) as { title: string; price_cents: number };
       const prefix = "line_items[" + index + "]";
       form.set(prefix + "[price_data][currency]", "usd");
+      form.set(prefix + "[price_data][tax_behavior]", "exclusive");
+      form.set(prefix + "[price_data][product_data][tax_code]", "txcd_99999999");
       form.set(prefix + "[price_data][unit_amount]", String(item.price_cents));
       form.set(prefix + "[price_data][product_data][name]", String(item.title).slice(0, 150));
       form.set(prefix + "[quantity]", "1");
