@@ -555,6 +555,7 @@ const moveSectionPalettes={
 function sectionLabel(section){return section==='store'?'Store':'Gallery';}
 function updateMoveNavigation(){
  const selectedSection=movingImages?moveDestinationSection:viewSection;
+ document.querySelectorAll('.hero .primary [data-section]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.section===viewSection)));
  document.querySelectorAll('#miniSectionNav [data-move-section]').forEach(button=>{
   const active=button.dataset.moveSection===selectedSection;
   button.setAttribute('aria-pressed',String(active));
