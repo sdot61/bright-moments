@@ -220,4 +220,6 @@ body.moving-images #editor .mini-section-nav button[data-move-section="gallery"]
 
 
 /* Give tab and button labels a crisp black outline for contrast. */
-body,body *{-webkit-text-stroke:1px #000!important;paint-order:stroke fill;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000!important}
+body,body *{-webkit-text-stroke:0;text-shadow:none}
+button{-webkit-text-stroke:1px #000!important;paint-order:stroke fill;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000!important}
+#cancelDeleteTab,.item:not(.selected) .check:not(:empty){-webkit-text-stroke:0!important;text-shadow:none!important}
