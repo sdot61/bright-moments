@@ -284,7 +284,7 @@ article.append(photo,title,meta);
 if(p.section==='store'){
  const panel=document.createElement('div');panel.className='store-price-panel';
  panel.addEventListener('click',event=>event.stopPropagation());
- const priceLabel=document.createElement('label');priceLabel.textContent='Price (USD)';
+ const priceLabel=document.createElement('label');priceLabel.textContent='Price (USD, including shipping)';
  const price=document.createElement('input');price.type='number';price.min='0.50';price.max='999999.99';
  price.step='0.01';price.inputMode='decimal';price.placeholder='Enter price';
  price.value=Number.isSafeInteger(p.price_cents)?(p.price_cents/100).toFixed(2):'';
