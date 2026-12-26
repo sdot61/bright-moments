@@ -1235,7 +1235,43 @@ function renderOrder(order){
  const address=shipping?.address;
  const addressLines=address&&typeof address==='object'?[shipping.name,address.line1,address.line2,[address.city,address.state,address.postal_code].filter(Boolean).join(', '),address.country].filter(Boolean):[];
  card.append(orderText('p','Shipping: '+(addressLines.length?addressLines.join(' · '):'No shipping address recorded'),'order-detail'));
+ if(order.refund_status){
+  card.append(orderText('p','Refund: '+order.refund_status+(order.refund_amount!=null?' · '+orderMoney(order.refund_amount,order.currency):''),'order-detail'));
+ }
+ if(order.status==='paid'&&!order.refund_status){
+  const refund=document.createElement('button');refund.type='button';refund.className='order-refund';refund.textContent='Refund';
+  refund.addEventListener('click',()=>{
+   if(!window.confirm('Issue a FULL refund of '+orderMoney(order.amount_total,order.currency)+' to '+(order.customer_name||order.customer_email||'this customer')+' using the original payment method? This cannot normally be undone.'))return;
+   void orderRefundAction(order,refund,'refund');
+  });
+  card.append(refund);
+ }else if(order.refund_status&&order.refund_status!=='succeeded'){
+  const check=document.createElement('button');check.type='button';check.className='order-refund-status';check.textContent='Check refund status';
+  check.addEventListener('click',()=>void orderRefundAction(order,check,'status'));
+  card.append(check);
+ }
  return card;
+}
+async function orderRefundAction(order,button,action){
+ if(!client||!currentAdminId||!idleCheck()||button.disabled)return;
+ const userId=currentAdminId;
+ button.disabled=true;
+ say('ordersStatus',action==='refund'?'Submitting refund to Stripe…':'Checking refund status…');
+ try{
+  const {data:{session},error}=await client.auth.getSession();
+  if(error||!session?.access_token||session.user.id!==userId||userId!==currentAdminId)throw Error('Sign in again.');
+  const reply=await fetch(cfg.url+'/functions/v1/bright-moments-refund',{
+   method:'POST',headers:{'Authorization':'Bearer '+session.access_token,'apikey':cfg.publishableKey,'Content-Type':'application/json'},
+   body:JSON.stringify({order_id:order.id,action,confirm_amount:order.amount_total})
+  });
+  const result=await reply.json().catch(()=>({}));
+  if(!reply.ok)throw Error(result.error||'Could not confirm refund status. Check Stripe before retrying.');
+  if(userId!==currentAdminId||$('ordersPanel').hidden)return;
+  await loadOrders(ordersPage);
+  say('ordersStatus',result.status==='succeeded'?'Refund completed in Stripe.':'Stripe refund status: '+result.status+'. Check Stripe for details.');
+ }catch(error){
+  if(userId===currentAdminId&&!$('ordersPanel').hidden)say('ordersStatus',error.message||'Check Stripe before retrying.');
+ }finally{button.disabled=false;}
 }
 async function loadOrders(page=0){
  if(!client||!currentAdminId||!idleCheck()||$('ordersPanel').hidden)return;
@@ -1244,7 +1280,7 @@ async function loadOrders(page=0){
  say('ordersStatus','Loading orders…');
  $('ordersPrev').disabled=true;$('ordersNext').disabled=true;$('refreshOrders').disabled=true;
  try{
-  const {data,error}=await client.from('store_orders').select('id,customer_email,customer_name,amount_total,currency,items,shipping_details,status,paid_at,created_at').order('paid_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).range(page*size,page*size+size);
+  const {data,error}=await client.from('store_orders').select('id,customer_email,customer_name,amount_total,currency,items,shipping_details,status,paid_at,created_at,refund_status,refund_amount,refund_requested_at').order('paid_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).range(page*size,page*size+size);
   if(request!==ordersRequestId||userId!==currentAdminId||$('ordersPanel').hidden)return;
   if(error)throw error;
   const orders=(data||[]).slice(0,size);
