@@ -223,3 +223,22 @@ body.moving-images #editor .mini-section-nav button[data-move-section="gallery"]
 body,body *{-webkit-text-stroke:0;text-shadow:none}
 button{-webkit-text-stroke:1px #000!important;paint-order:stroke fill;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000!important}
 #cancelDeleteTab,.item:not(.selected) .check:not(:empty){-webkit-text-stroke:0!important;text-shadow:none!important}
+
+/* Read-only order history, within the approved editor area. */
+#ownerViewNav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 24px}
+#ownerViewNav button{background:#596ba5;color:white;border-radius:6px;padding:12px 24px;margin:0}
+#ownerViewNav button[aria-pressed=true]{background:#34457c}
+#editor.orders-open > :not(#ownerViewNav):not(#logout):not(#ordersPanel){display:none!important}
+#ordersPanel[hidden]{display:none!important}
+#ordersPanel{max-width:1000px;margin:24px auto}
+#ordersPanel h2{text-align:center}
+.orders-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.orders-toolbar button,.orders-pagination button{background:#596ba5;color:white;border-radius:5px}
+.order-card{border:1px solid #ccd3e6;border-radius:8px;padding:20px;margin:16px 0;overflow-wrap:anywhere}
+.order-heading{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.order-heading h3{margin:0}
+.order-items{display:grid;gap:12px;margin:16px 0}
+.order-item{display:flex;align-items:center;gap:14px}
+.order-item img{width:84px;height:84px;object-fit:contain;border:1px solid #e4e7ed;border-radius:4px}
+.order-detail{margin:7px 0;line-height:1.5}
+.orders-pagination{display:flex;justify-content:center;align-items:center;gap:10px}
