@@ -248,3 +248,7 @@ body:not(.moving-images) #editor .mini-section-nav button[data-move-section="sto
 body:not(.moving-images) #editor .mini-section-nav button[data-move-section="gallery"][aria-pressed="true"]{background:#503909;border-color:#362505;box-shadow:0 0 0 2px #50390933}
 body:has(#editor:not([hidden]):not(.orders-open)) .hero .primary button[data-section="store"][aria-selected="true"]{background:#522337}
 body:has(#editor:not([hidden]):not(.orders-open)) .hero .primary button[data-section="gallery"][aria-selected="true"]{background:#503909}
+
+#ordersPanel .order-refund{background:#ad2634;color:white;border-radius:5px;padding:10px 19px;margin:12px 0 0}
+#ordersPanel .order-refund:disabled,#ordersPanel .order-refund-status:disabled{opacity:.55;cursor:wait}
+#ordersPanel .order-refund-status{background:#596ba5;color:white;border-radius:5px;padding:10px 19px;margin:12px 0 0}
