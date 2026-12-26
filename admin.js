@@ -7,6 +7,7 @@ const say=(id,message)=>$(id).textContent=message;
 const IDLE_DURATION_MS=24*60*60*1000;
 const LAST_ACTIVITY_KEY='bright-moments-owner-last-activity-v1';
 let currentAdminId=null,lastActivityWrite=0,logoutInProgress=false,recoveryMode=false;
+let ordersRequestId=0,ordersPage=0;
 const signInButton=$('signin').querySelector('button');
 function showReadyPage(){document.body.dataset.authState='ready';}
 let authRedirectType=(()=>{
@@ -34,6 +35,8 @@ function saveLastActivity(userId,when=Date.now()){
 }
 function clearEditorAccess(){
  currentAdminId=null;
+ setOwnerView(false);
+ ordersPage=0;
  selected.clear();
  if(movingImages)endMoveMode();
  show('editor',false);
@@ -1178,3 +1181,84 @@ async function reviewAccess(id,allow,button){
  }catch(error){say('accessMessage','Could not update account: '+error.message);button.disabled=false;}
 }
 $('refreshAccounts').addEventListener('click',()=>{void loadAccessRequests()});
+
+function setOwnerView(orders){
+ const editor=$('editor');
+ editor.classList.toggle('orders-open',orders);
+ $('showPhotos').setAttribute('aria-pressed',String(!orders));
+ $('showOrders').setAttribute('aria-pressed',String(orders));
+ show('ordersPanel',orders);
+ if(orders){void loadOrders(0);}
+ else{ordersRequestId++;$('ordersList').replaceChildren();say('ordersStatus','');}
+}
+function orderText(tag,value,className){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ node.textContent=value;
+ return node;
+}
+function orderMoney(cents,currency){
+ if(cents==null||!Number.isFinite(Number(cents)))return 'Amount unavailable';
+ try{return new Intl.NumberFormat('en-US',{style:'currency',currency:(currency||'usd').toUpperCase()}).format(Number(cents)/100)}
+ catch{return String(Number(cents)/100)+' '+String(currency||'').toUpperCase()}
+}
+function orderDate(value){
+ const date=new Date(value);
+ return value&&Number.isFinite(date.getTime())?date.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'})+' ET':'Date unavailable';
+}
+function renderOrder(order){
+ const card=document.createElement('article');card.className='order-card';
+ const heading=document.createElement('div');heading.className='order-heading';
+ heading.append(orderText('h3',orderDate(order.paid_at||order.created_at)),orderText('strong',orderMoney(order.amount_total,order.currency)));
+ card.append(heading,orderText('p','Payment: '+(order.status==='paid'?'Paid':String(order.status||'Unknown')),'order-detail'));
+ const list=document.createElement('div');list.className='order-items';
+ for(const item of Array.isArray(order.items)?order.items:[]){
+  if(!item||typeof item!=='object')continue;
+  const row=document.createElement('div');row.className='order-item';
+  const photo=photos.find(p=>p.id===item.id);
+  const path=photo?.thumbnail_path||photo?.file_path;
+  if(path){
+   const img=document.createElement('img');img.src=url(path);img.alt=item.title||'Purchased item';img.loading='lazy';img.referrerPolicy='no-referrer';
+   img.addEventListener('error',()=>{if(photo?.file_path&&img.src!==url(photo.file_path))img.src=url(photo.file_path);else img.remove()});
+   row.append(img);
+  }
+  const detail=document.createElement('div');
+  detail.append(orderText('strong',item.title||'Item name unavailable'),orderText('div',orderMoney(item.price_cents,order.currency)));
+  row.append(detail);list.append(row);
+ }
+ if(!list.childElementCount)list.append(orderText('p','No item details recorded.'));
+ card.append(list);
+ card.append(orderText('p','Customer: '+(order.customer_name||'Not recorded'),'order-detail'));
+ card.append(orderText('p','Email: '+(order.customer_email||'Not recorded'),'order-detail'));
+ const shipping=order.shipping_details;
+ const address=shipping?.address;
+ const addressLines=address&&typeof address==='object'?[shipping.name,address.line1,address.line2,[address.city,address.state,address.postal_code].filter(Boolean).join(', '),address.country].filter(Boolean):[];
+ card.append(orderText('p','Shipping: '+(addressLines.length?addressLines.join(' · '):'No shipping address recorded'),'order-detail'));
+ return card;
+}
+async function loadOrders(page=0){
+ if(!client||!currentAdminId||!idleCheck()||$('ordersPanel').hidden)return;
+ const request=++ordersRequestId, userId=currentAdminId, size=50;
+ $('ordersList').replaceChildren();
+ say('ordersStatus','Loading orders…');
+ $('ordersPrev').disabled=true;$('ordersNext').disabled=true;$('refreshOrders').disabled=true;
+ try{
+  const {data,error}=await client.from('store_orders').select('id,customer_email,customer_name,amount_total,currency,items,shipping_details,status,paid_at,created_at').order('paid_at',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).range(page*size,page*size+size);
+  if(request!==ordersRequestId||userId!==currentAdminId||$('ordersPanel').hidden)return;
+  if(error)throw error;
+  const orders=(data||[]).slice(0,size);
+  ordersPage=page;
+  for(const order of orders)$('ordersList').append(renderOrder(order));
+  say('ordersStatus',orders.length?('Orders '+(page*size+1)+'–'+(page*size+orders.length)):'No orders found.');
+  $('ordersPrev').disabled=page===0;$('ordersNext').disabled=(data||[]).length<=size;
+ }catch(error){
+  if(request===ordersRequestId&&userId===currentAdminId)say('ordersStatus','Could not load orders: '+error.message);
+ }finally{
+  if(request===ordersRequestId)$('refreshOrders').disabled=false;
+ }
+}
+$('showPhotos').addEventListener('click',()=>setOwnerView(false));
+$('showOrders').addEventListener('click',()=>setOwnerView(true));
+$('refreshOrders').addEventListener('click',()=>void loadOrders(ordersPage));
+$('ordersPrev').addEventListener('click',()=>void loadOrders(Math.max(0,ordersPage-1)));
+$('ordersNext').addEventListener('click',()=>void loadOrders(ordersPage+1));
